@@ -2,16 +2,38 @@ from src.cola_soporte import ColaSoporte
 from src.heap_prioridad import HeapPrioridad
 from src.tabla_hash_tickets import TablaHashTickets
 from src.ticket import Ticket
+from src.grafo_tickets import GrafoTickets
 
 
 class SistemaSoporte:
-
     def __init__(self):
         self._pendientes = ColaSoporte()
         self._indice = TablaHashTickets()
-        self._urgentes = HeapPrioridad()  # v2: mismos pendientes, ordenados por prioridad
+        self._urgentes = HeapPrioridad() 
         self._historial = []
         self._contador = 0
+        self._grafo_dependencias = GrafoTickets()  # v3
+
+    def vincular_dependencia(self, ticket_bloqueado: str, ticket_bloqueante: str) -> None:
+        """Registra que ticket_bloqueado depende de ticket_bloqueante (o es bloqueado por él)."""
+        self._grafo_dependencias.agregar_conexion(ticket_bloqueado, ticket_bloqueante)
+
+    def puede_cerrar_ticket(self, ticket_id: str, tickets_resueltos: set[str]) -> bool:
+        """Verifica si todas las dependencias directas del ticket ya están resueltas."""
+        for bloqueante in self._grafo_dependencias.vecinos(ticket_id):
+            if bloqueante not in tickets_resueltos:
+                return False
+        return True
+
+    def hay_ruta_entre_tickets(self, origen: str, destino: str) -> bool:
+        """Indica si existe un camino dirigido entre origen y destino en el grafo."""
+        return self._grafo_dependencias.hay_camino(origen, destino)
+
+    def hay_ciclo_en_tickets(self) -> bool:
+        """Detecta ciclos de bloqueo o devoluciones entre tickets."""
+        return self._grafo_dependencias.tiene_ciclo()
+        
+     
 
     def _generar_id(self):
         self._contador += 1
